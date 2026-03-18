@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solar Calculator Pro</title>
+<style>
+*{box-sizing:border-box;}
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(to right, #0f2027, #203a43, #2c5364);
+    color: white;
+    margin:0;
+}
+.container {
+    max-width: 900px;
+    margin: auto;
+    padding:15px;
+}
+h1 { text-align: center; color: #ffcc00; font-size:24px; }
+
+.controls{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-bottom:10px;
+}
+
+input {
+    width:100%;
+    padding:8px;
+    border-radius:6px;
+    border:none;
+}
+
+table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+th, td { padding: 8px; text-align: center; font-size:14px; }
+th { background: #ff9900; }
+tr:nth-child(even) { background: rgba(255,255,255,0.05); }
+
+button {
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    flex:1;
+}
+
+.button-group{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:10px;
+}
+
+.add { background: #28a745; color: white; }
+.calc { background: #007bff; color: white; }
+.export { background: #ffc107; }
+
+.results {
+    margin-top: 20px;
+    background: rgba(255,255,255,0.1);
+    padding: 15px;
+    border-radius: 10px;
+    font-size:14px;
+}
+
+/* Mobile */
+@media (max-width:600px){
+    h1{font-size:20px;}
+
+    table thead{display:none;}
+
+    table, tbody, tr, td{
+        display:block;
+        width:100%;
+    }
+
+    tr{
+        margin-bottom:10px;
+        background:rgba(255,255,255,0.08);
+        padding:10px;
+        border-radius:8px;
+    }
+
+    td{
+        display:flex;
+        justify-content:space-between;
+        text-align:left;
+        padding:5px 0;
+    }
+
+    td::before{
+        content:attr(data-label);
+        font-weight:bold;
+    }
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Amos Solar Calculator  </h1>
+
+<div class="controls">
+<div>
+<label>Fuel Cost per Day (₦)</label>
+<input type="number" id="fuelCost" value="3000">
+</div>
+</div>
+
+<table id="table">
+<thead>
+<tr>
+<th>Appliance</th>
+<th>Qty</th>
+<th>Watts</th>
+<th>Hours</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Appliance"><input value="TV"></td>
+<td data-label="Qty"><input type="number" value="1"></td>
+<td data-label="Watts"><input type="number" value="50"></td>
+<td data-label="Hours"><input type="number" value="5"></td>
+<td data-label="Action"><button onclick="removeRow(this)">❌</button></td>
+</tr>
+</tbody>
+</table>
+
+<div class="button-group">
+<button class="add" onclick="addRow()">+ Add</button>
+<button class="calc" onclick="calculate()">Calculate</button>
+<button class="export" onclick="downloadReport()">Download Report</button>
+</div>
+
+<div class="results" id="results">Results will appear here</div>
+</div>
+
+<script>
+function addRow() {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+    <td data-label="Appliance"><input></td>
+    <td data-label="Qty"><input type="number" value="1"></td>
+    <td data-label="Watts"><input type="number" value="50"></td>
+    <td data-label="Hours"><input type="number" value="5"></td>
+    <td data-label="Action"><button onclick="removeRow(this)">❌</button></td>`;
+    document.querySelector('#table tbody').appendChild(row);
+}
+
+function removeRow(btn) {
+    btn.closest('tr').remove();
+}
+
+function calculate() {
+    const rows = document.querySelectorAll('#table tbody tr');
+    let totalEnergy = 0;
+    let peakLoad = 0;
+
+    rows.forEach(row => {
+        const qty = row.cells[1].children[0].value;
+        const watt = row.cells[2].children[0].value;
+        const hrs = row.cells[3].children[0].value;
+
+        totalEnergy += (qty * watt * hrs) / 1000;
+        peakLoad += qty * watt;
+    });
+
+    const fuelCost = document.getElementById('fuelCost').value;
+    const solarSize = (totalEnergy / 5) * 1.25;
+    const battery = (totalEnergy * 2) / 0.8;
+    const inverter = Math.ceil(peakLoad / 1000);
+    const yearlySavings = fuelCost * 365;
+
+    const resultText = `
+    <h3>Results</h3>
+    <p>Energy: ${totalEnergy.toFixed(2)} kWh/day</p>
+    <p>Solar Size: ${solarSize.toFixed(1)} kW</p>
+    <p>Battery: ${battery.toFixed(1)} kWh</p>
+    <p>Inverter: ${inverter} kVA</p>
+    <p>Yearly Fuel Savings: ₦${yearlySavings.toLocaleString()}</p>
+    `;
+
+    document.getElementById('results').innerHTML = resultText;
+}
+
+function downloadReport() {
+    const text = document.getElementById('results').innerText;
+    const blob = new Blob([text], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'solar-report.txt';
+    a.click();
+}
+</script>
+</body>
+</html>
